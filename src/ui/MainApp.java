@@ -49,7 +49,7 @@ public class MainApp extends JFrame {
     private JPanel equipmentPanel() {
         JPanel top=new JPanel(new FlowLayout(FlowLayout.LEFT));
         top.add(new JLabel("Search name / tag / category")); top.add(equipmentSearch); top.add(equipmentFilter);
-        top.add(button("Search",this::refreshEquipment)); top.add(button("Add",()->equipmentDialog(false))); top.add(button("Edit",()->equipmentDialog(true)));
+        top.add(button("Search",this::refreshEquipment)); top.add(button("Add",()->equipmentDialog(false))); top.add(button("Edit",()->equipmentDialog(true))); top.add(button("Delete",this::deleteEquipment));
         return panel(equipment,top);
     }
     private JPanel loanPanel() {
@@ -66,12 +66,12 @@ public class MainApp extends JFrame {
     }
     private JPanel borrowerPanel() {
         JPanel top=new JPanel(new FlowLayout(FlowLayout.LEFT));
-        top.add(new JLabel("Name / email")); top.add(borrowerSearch); top.add(button("Search",this::refreshBorrowers)); top.add(button("Add borrower",()->borrowerDialog(false))); top.add(button("Edit borrower",()->borrowerDialog(true)));
+        top.add(new JLabel("Name / email")); top.add(borrowerSearch); top.add(button("Search",this::refreshBorrowers)); top.add(button("Add borrower",()->borrowerDialog(false))); top.add(button("Edit borrower",()->borrowerDialog(true))); top.add(button("Delete", this::deleteBorrower));
         return panel(borrowers,top);
     }
     private JPanel categoryPanel() {
         JPanel top=new JPanel(new FlowLayout(FlowLayout.LEFT));
-        top.add(new JLabel("Category name")); top.add(categorySearch); top.add(button("Search",this::refreshCategories)); top.add(button("Add category",()->categoryDialog(false))); top.add(button("Edit category",()->categoryDialog(true)));
+        top.add(new JLabel("Category name")); top.add(categorySearch); top.add(button("Search",this::refreshCategories)); top.add(button("Add category",()->categoryDialog(false))); top.add(button("Edit category",()->categoryDialog(true))); top.add(button("Delete", this::deleteCategory));
         return panel(categories,top);
     }
     private static void setData(JTable table, Data data) {

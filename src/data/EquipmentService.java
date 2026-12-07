@@ -123,7 +123,7 @@ public class EquipmentService {
         }
     }
 
-    public String deleteBorrower(int borrowerId) {
+    public String deleteBorrowerById(int borrowerId) {
         Connection conn = null;
         try {
             conn = connect();
@@ -161,7 +161,7 @@ public class EquipmentService {
         }
     }
 
-    public String deleteEquipment(int equipmentId) {
+    public String deleteEquipmentById(int equipmentId) {
         Connection conn = null;
         try {
             conn = connect();
