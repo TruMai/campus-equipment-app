@@ -52,6 +52,13 @@ public class IntegrationTest {
             check("Active".equals(s.query("SELECT ServiceStatus FROM Equipments WHERE EquipmentID=?",eq).rows().get(0)[0]),"Repair did not restore status");
             s.saveEquipment(eq,cat,token,"Updated equipment","Retired");
             fails(()->s.checkout(bor,eq,today,today),"Retired item was borrowed");
+            // delete test
+            check(!s.deleteEquipmentById(eq).isEmpty(),"Item with history deleted");
+            check(!s.deleteBorrowerById(bor).isEmpty(),"Borrower with loans deleted");
+            check(!s.deleteCategoryById(cat).isEmpty(),"Category in use deleted");
+            s.saveEquipment(null,cat,token+"_x","Disposable","Active");
+            int disposable=id(s,"SELECT EquipmentID FROM Equipments WHERE AssetTag=?",token+"_x");
+            check(s.deleteEquipmentById(disposable).isEmpty(),"Delete of unused item failed");
             System.out.println("PASS: CRUD, validation, simultaneous checkout, database constraints, returns, and maintenance");
         } finally {
             try(Connection c=s.connect()) {

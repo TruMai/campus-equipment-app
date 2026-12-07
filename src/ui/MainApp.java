@@ -3,14 +3,14 @@ package ui;
 import data.EquipmentService;
 import data.EquipmentService.Choice;
 import data.EquipmentService.Data;
-import javax.swing.*;
-import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
-import java.util.List;
 import java.util.ArrayList;
+import java.util.List;
+import javax.swing.*;
+import javax.swing.table.DefaultTableModel;
 
 public class MainApp extends JFrame {
     private final EquipmentService service;
@@ -145,6 +145,29 @@ public class MainApp extends JFrame {
     private void finishDialog() throws Exception {
         int id=rowId(maintenance); JTextField end=new JTextField(LocalDate.now().toString());
         if(form("Complete maintenance #"+id,"Completion date",end)) { service.finishMaintenance(id,date(end.getText())); refreshAll(); }
+    }
+    private static boolean confirmDelete(String what) {
+        return JOptionPane.showConfirmDialog(null,"Delete "+what+"? This cannot be undone.","Confirm delete",JOptionPane.YES_NO_OPTION,JOptionPane.WARNING_MESSAGE)==JOptionPane.YES_OPTION;
+    }
+    private void showDeleteResult(String message) { // helper
+        if (message.isEmpty()) {
+            try { refreshAll(); }
+            catch (SQLException se) { JOptionPane.showMessageDialog(null,se.getMessage(),"Operation failed",JOptionPane.ERROR_MESSAGE); }
+        } else {
+            JOptionPane.showMessageDialog(null,message,"Operation failed",JOptionPane.ERROR_MESSAGE);
+        }
+    }
+    private void deleteCategory() {
+        int id=rowId(categories);
+        if(confirmDelete("category \""+cell(categories,1)+"\"")) { showDeleteResult(service.deleteCategoryById(id)); }
+    }
+    private void deleteBorrower() {
+        int id=rowId(borrowers);
+        if(confirmDelete("borrower \""+cell(borrowers,1)+"\"")) { showDeleteResult(service.deleteBorrowerById(id)); }
+    }
+    private void deleteEquipment() {
+        int id=rowId(equipment);
+        if(confirmDelete("equipment \""+cell(equipment,3)+"\"")) { showDeleteResult(service.deleteEquipmentById(id)); }
     }
     public static void main(String[] args) {
         String url=System.getenv().getOrDefault("DB_URL","jdbc:mysql://localhost:3306/campus_equipment");

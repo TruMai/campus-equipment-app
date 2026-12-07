@@ -123,6 +123,97 @@ public class EquipmentService {
         }
     }
 
+    public String deleteBorrower(int borrowerId) {
+        Connection conn = null;
+        try {
+            conn = connect();
+
+            // count loans made by borrower
+            PreparedStatement checkStmt = conn.prepareStatement(
+                "SELECT COUNT(*) AS total FROM Loans WHERE BorrowerID = ?");
+            checkStmt.setInt(1, borrowerId);
+            ResultSet rs = checkStmt.executeQuery();
+            rs.next();
+            int total = rs.getInt("total");
+            rs.close();
+            checkStmt.close();
+
+            // refuse if borrower has loan history
+            if (total > 0) {
+                return "Cannot delete: this borrower has loan history";
+            }
+
+            // delete borrower
+            PreparedStatement deleteStmt = conn.prepareStatement(
+                "DELETE FROM Borrowers WHERE BorrowerID = ?");
+            deleteStmt.setInt(1, borrowerId);
+            int rowsDeleted = deleteStmt.executeUpdate();
+            deleteStmt.close();
+            if (rowsDeleted == 0) {
+                return "Borrower not found";
+            }
+            return "";
+        } catch (SQLException se) {
+            return "Database error: " + se.getMessage();
+        } finally {
+            try { if (conn != null) conn.close(); }
+            catch (SQLException se) { System.out.println("SQL Exception closing connection: " + se.getMessage()); }
+        }
+    }
+
+    public String deleteEquipment(int equipmentId) {
+        Connection conn = null;
+        try {
+            conn = connect();
+            conn.setAutoCommit(false);   // begin transaction
+
+            //count loans for item
+            PreparedStatement loanStmt = conn.prepareStatement(
+                "SELECT COUNT(*) AS total FROM Loans WHERE EquipmentID = ?");
+            loanStmt.setInt(1, equipmentId);
+            ResultSet loanRs = loanStmt.executeQuery();
+            loanRs.next();
+            int loanCount = loanRs.getInt("total");
+            loanRs.close();
+            loanStmt.close();
+            if (loanCount > 0) {
+                return "Cannot delete: this item has loan history. Retire it instead";
+            }
+
+            //count maintenance records for item
+            PreparedStatement repairStmt = conn.prepareStatement(
+                "SELECT COUNT(*) AS total FROM MaintenanceRecords WHERE EquipmentID = ?");
+            repairStmt.setInt(1, equipmentId);
+            ResultSet repairRs = repairStmt.executeQuery();
+            repairRs.next();
+            int repairCount = repairRs.getInt("total");
+            repairRs.close();
+            repairStmt.close();
+            if (repairCount > 0) {
+                return "Cannot delete: this item has maintenance history. Retire it instead";
+            }
+
+            // delete the item, then save transaction
+            PreparedStatement deleteStmt = conn.prepareStatement(
+                "DELETE FROM Equipments WHERE EquipmentID = ?");
+            deleteStmt.setInt(1, equipmentId);
+            int rowsDeleted = deleteStmt.executeUpdate();
+            deleteStmt.close();
+            if (rowsDeleted == 0) {
+                return "Equipment not found";
+            }
+            conn.commit();
+            return "";
+        } catch (SQLException se) {
+            try { if (conn != null) conn.rollback(); }   // rollback
+            catch (SQLException se2) { System.out.println("SQL Exception: " + se2.getMessage()); }
+            return "Database error: " + se.getMessage();
+        } finally {
+            try { if (conn != null) conn.close(); }
+            catch (SQLException se) { System.out.println("SQL Exception: " + se.getMessage()); }
+        }
+    }
+
     public void checkout(int borrower, int equipment, LocalDate checkout, LocalDate due) throws Exception {
         dateOrder(checkout,due,"Due date cannot be earlier than checkout date");
         transaction(c->{
