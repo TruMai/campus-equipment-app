@@ -86,6 +86,43 @@ public class EquipmentService {
             execute(c,"UPDATE Equipments SET CategoryID=?,AssetTag=?,ItemName=?,ServiceStatus=? WHERE EquipmentID=?",category,tag.trim(),name.trim(),status,id);
         });
     }
+        
+    public String deleteCategoryById(int categoryId) {
+        Connection conn = null;
+        try {
+            conn = connect();
+
+            // count equipment that still uses category
+            PreparedStatement pStmt = conn.prepareStatement(
+                "SELECT COUNT(*) AS total FROM Equipments WHERE CategoryID = ?");
+            pStmt.setInt(1, categoryId);
+            ResultSet rs = pStmt.executeQuery();
+            rs.next();
+            int total = rs.getInt("total");
+            rs.close();
+            pStmt.close();
+
+            // refuse if the category is in use
+            if (total > 0) {
+                return "Cannot delete: equipment uses this category";
+            }
+
+            // delete the category
+            PreparedStatement deleteStmt = conn.prepareStatement(
+                "DELETE FROM Categories WHERE CategoryID = ?");
+            deleteStmt.setInt(1, categoryId);
+            int rowsDeleted = deleteStmt.executeUpdate();
+            deleteStmt.close();
+            if (rowsDeleted == 0) { return "Category not found"; }
+            return "";
+        } catch (SQLException se) {
+            return "Database error: " + se.getMessage();
+        } finally {
+            try { if (conn != null) conn.close();}
+            catch (SQLException se) { System.out.println("SQL Exception: " + se.getMessage()); }
+        }
+    }
+
     public void checkout(int borrower, int equipment, LocalDate checkout, LocalDate due) throws Exception {
         dateOrder(checkout,due,"Due date cannot be earlier than checkout date");
         transaction(c->{
